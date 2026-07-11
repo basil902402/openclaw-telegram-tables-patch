@@ -1,3 +1,11 @@
+---
+name: openclaw-telegram-tables-patch
+description: "Fix Telegram rich message tables to render with visible vertical column borders by sending raw Markdown instead of HTML through Bot API 10.1 sendRichMessage. Re-apply after every OpenClaw update."
+metadata:
+  openclaw:
+    version: ">=2026.6"
+---
+
 # OpenClaw Telegram Tables Patch
 
 > Fix Telegram rich message tables to render with visible vertical column borders by sending raw Markdown instead of HTML through Bot API 10.1 `sendRichMessage`.
