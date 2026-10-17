@@ -29,7 +29,7 @@ Two functions in OpenClaw's `send-*.js` (in `dist/`) are patched:
 ### From GitHub (recommended)
 
 ```bash
-openclaw skills install git:https://github.com/basil20100/openclaw-telegram-tables-patch
+openclaw skills install git:https://github.com/basil902402/openclaw-telegram-tables-patch
 ```
 
 ### From Local Directory
@@ -106,5 +106,5 @@ If OpenClaw updates and the patch breaks, please open an issue with the new `sen
 
 ## 🙏 Credits
 
-- Discovered by [Basil Albishri](https://github.com/basil20100) while comparing OpenClaw's table rendering with [Hermes Agent](https://github.com/NousResearch/hermes-agent)'s approach
+- Discovered by [Basil Albishri](https://github.com/basil902402) while comparing OpenClaw's table rendering with [Hermes Agent](https://github.com/NousResearch/hermes-agent)'s approach
 - Hermes sends `{markdown}` natively — this patch brings the same behavior to OpenClaw

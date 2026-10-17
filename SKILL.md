@@ -65,7 +65,7 @@ Passes Markdown chunks as-is instead of converting each chunk to HTML.
 ## Important Notes
 
 - **Re-apply after every OpenClaw update** — updates overwrite the patched file
-- The script searches common paths + `npm root -g` + `which openclaw`
+- The script finds the target `send-*.js` by its content (`buildTelegramRichMarkdown`), so the hashed filename changing after updates is fine. It searches common paths + `npm root -g` + `which openclaw`; to force a path: `node scripts/telegram-rich-markdown.patch.js /path/to/openclaw`
 - If the target file isn't found, search manually: `find / -name "send-*.js" -path "*/openclaw/dist/*" 2>/dev/null`
 - A backup of the original file is saved as `send-*.js.bak`
 - If OpenClaw changes the code structure, manual patching may be needed

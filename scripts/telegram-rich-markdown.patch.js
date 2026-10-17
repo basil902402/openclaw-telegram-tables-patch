@@ -1,77 +1,77 @@
 #!/usr/bin/env node
 // OpenClaw patch: إرسال Markdown خام بدل HTML في Telegram rich messages
 // يشتغل على أي جهاز — يكتشف مسار OpenClaw تلقائياً
-// التشغيل: node openclaw-patches/telegram-rich-markdown.patch.js
+// التشغيل: node scripts/telegram-rich-markdown.patch.js [/path/to/openclaw]
 
 const fs = require('fs');
 const path = require('path');
 const { execSync } = require('child_process');
 
-// اكتشاف مسار OpenClaw
-let OPENCLAW_DIR = null;
-const candidates = [
+// اسم ملف send-*.js يتغيّر مع كل تحديث (hash)، فنحدده بمحتواه لا باسمه
+const MARKER = 'function buildTelegramRichMarkdown(';
+function findSendFile(dir) {
+  const dist = path.join(dir, 'dist');
+  if (!fs.existsSync(dist)) return null;
+  const name = fs.readdirSync(dist).find((n) => /^send-.*\.js$/.test(n) &&
+    fs.readFileSync(path.join(dist, n), 'utf8').includes(MARKER));
+  return name ? path.join(dist, name) : null;
+}
+
+// اكتشاف مسار OpenClaw (أو تمريره يدوياً: node patch.js /path/to/openclaw)
+const manualDir = process.argv[2] && path.resolve(process.argv[2]);
+const candidates = manualDir ? [manualDir] : [
   path.join(process.env.HOME, '.npm-global/lib/node_modules/openclaw'),
   path.join(process.env.HOME, '.local/lib/node_modules/openclaw'),
   '/usr/local/lib/node_modules/openclaw',
   '/usr/lib/node_modules/openclaw',
 ];
 
-// محاولة عبر npm
-try {
-  const npmGlobal = execSync('npm root -g 2>/dev/null', { encoding: 'utf8' }).trim();
-  if (npmGlobal) candidates.unshift(path.join(npmGlobal, 'openclaw'));
-} catch {}
-
-// محاولة عبر which openclaw
-try {
-  const ocPath = execSync('which openclaw 2>/dev/null', { encoding: 'utf8' }).trim();
-  if (ocPath) {
-    const resolved = fs.realpathSync(ocPath);
-    const dir = path.dirname(path.dirname(resolved));
-    if (fs.existsSync(path.join(dir, 'dist'))) candidates.unshift(dir);
-  }
-} catch {}
-
-for (const dir of candidates) {
-  if (fs.existsSync(path.join(dir, 'dist', 'send-C7dCVFUG.js'))) {
-    OPENCLAW_DIR = dir;
-    break;
-  }
-}
-
-if (!OPENCLAW_DIR) {
-  // ابحث عن أي ملف send-*.js فيه buildTelegramRichMarkdown
-  console.log('🔍 Searching for send file...');
+if (!manualDir) {
+  // محاولة عبر npm
   try {
-    const result = execSync('find / -maxdepth 8 -name "send-*.js" -path "*/openclaw/dist/*" 2>/dev/null | head -5', { encoding: 'utf8' }).trim();
-    if (result) {
-      for (const f of result.split('\n')) {
-        if (fs.existsSync(f) && fs.readFileSync(f, 'utf8').includes('buildTelegramRichMarkdown')) {
-          OPENCLAW_DIR = path.dirname(path.dirname(f));
-          break;
-        }
-      }
+    const npmGlobal = execSync('npm root -g 2>/dev/null', { encoding: 'utf8' }).trim();
+    if (npmGlobal) candidates.unshift(path.join(npmGlobal, 'openclaw'));
+  } catch {}
+
+  // محاولة عبر which openclaw
+  try {
+    const ocPath = execSync('which openclaw 2>/dev/null', { encoding: 'utf8' }).trim();
+    if (ocPath) {
+      const resolved = fs.realpathSync(ocPath);
+      const dir = path.dirname(path.dirname(resolved));
+      if (fs.existsSync(path.join(dir, 'dist'))) candidates.unshift(dir);
     }
   } catch {}
 }
 
-if (!OPENCLAW_DIR) {
-  console.error('❌ Could not find OpenClaw installation. Pass path manually:');
-  console.error('   node patch.js /path/to/openclaw');
+let TARGET = null;
+for (const dir of candidates) {
+  TARGET = findSendFile(dir);
+  if (TARGET) break;
+}
+
+if (!TARGET && !manualDir) {
+  // ابحث عن أي ملف send-*.js فيه buildTelegramRichMarkdown
+  console.log('🔍 Searching for send file...');
+  try {
+    const result = execSync('find / -maxdepth 8 -name "send-*.js" -path "*/openclaw/dist/*" 2>/dev/null | head -20', { encoding: 'utf8' }).trim();
+    if (result) {
+      TARGET = result.split('\n').find((f) => fs.existsSync(f) && fs.readFileSync(f, 'utf8').includes(MARKER)) || null;
+    }
+  } catch {}
+}
+
+if (!TARGET) {
+  console.error('❌ Could not find dist/send-*.js containing buildTelegramRichMarkdown.');
+  console.error('   Pass the OpenClaw path manually: node patch.js /path/to/openclaw');
   process.exit(1);
 }
 
-const TARGET = path.join(OPENCLAW_DIR, 'dist', 'send-C7dCVFUG.js');
+const OPENCLAW_DIR = path.dirname(path.dirname(TARGET));
 
 console.log('📌 OpenClaw Telegram Rich Markdown Patch');
 console.log('   OpenClaw:', OPENCLAW_DIR);
 console.log('   Target:', TARGET);
-
-if (!fs.existsSync(TARGET)) {
-  console.error('❌ File not found:', TARGET);
-  console.error('   The file name might have changed (send-*.js). Search for buildTelegramRichMarkdown.');
-  process.exit(1);
-}
 
 let code = fs.readFileSync(TARGET, 'utf8');
 let changes = 0;
